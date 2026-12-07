@@ -23,6 +23,10 @@ function rowFor(kind, id) {
     const i = db.prepare('SELECT * FROM ideas WHERE id = ?').get(id);
     return i && { title: i.text, tags: '', body: '' };
   }
+  if (kind === 'bookmark') {
+    const b = db.prepare('SELECT * FROM bookmarks WHERE id = ?').get(id);
+    return b && { title: b.title || b.url, tags: b.category, body: `${b.url}\n${b.note}` };
+  }
   return null;
 }
 
@@ -39,7 +43,7 @@ export function unindex(kind, id) {
 export function reindexAll() {
   db.transaction(() => {
     db.prepare('DELETE FROM search_fts').run();
-    for (const [kind, table] of [['experiment', 'experiments'], ['paper', 'papers'], ['finding', 'findings'], ['idea', 'ideas']]) {
+    for (const [kind, table] of [['experiment', 'experiments'], ['paper', 'papers'], ['finding', 'findings'], ['idea', 'ideas'], ['bookmark', 'bookmarks']]) {
       for (const { id } of db.prepare(`SELECT id FROM ${table}`).all()) reindex(kind, id);
     }
     reindex('note', 1);

@@ -123,4 +123,15 @@ export const MIGRATIONS = [
   `
   ALTER TABLE concepts ADD COLUMN body TEXT NOT NULL DEFAULT '';
   `,
+  // 6: a standalone collection of saved links (the Links page), grouped by category.
+  `
+  CREATE TABLE bookmarks (
+    id INTEGER PRIMARY KEY,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];

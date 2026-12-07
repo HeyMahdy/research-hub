@@ -8,11 +8,12 @@ const ICONS: Record<string, string> = {
   reading: '<path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/>',
   ideas: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
   notes: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  links: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   map: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="12" cy="10" r="2"/><path d="M7 6.8 10.2 9M17 6.8 13.8 9M12 12v4"/>',
 };
 export const SECTIONS: [string, string][] = [
   ['dashboard', 'Dashboard'], ['experiments', 'Experiments'], ['findings', 'Findings'],
-  ['reading', 'Reading list'], ['ideas', 'Ideas'], ['notes', 'Notes'], ['map', 'Concept map'],
+  ['reading', 'Reading list'], ['ideas', 'Ideas'], ['notes', 'Notes'], ['links', 'Links'], ['map', 'Concept map'],
 ];
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 

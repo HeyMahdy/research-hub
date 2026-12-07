@@ -230,6 +230,45 @@ api.post('/ideas/:id/experiment', (req, res) => {
   res.json({ id: createExperiment(idea.text) });
 });
 
+/* ---------- bookmarks (the Links page) ---------- */
+// Only web/mail/file links are kept as-is; anything else is treated as a bare address (so no javascript: hrefs).
+const normUrl = v => {
+  const u = String(v ?? '').trim();
+  if (!u || /^(https?|ftp|mailto|file):/i.test(u)) return u;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) throw fail(400, 'Unsupported link type');
+  return 'https://' + u;
+};
+const BOOKMARK_FIELDS = { url: normUrl, title: v => String(v ?? '').trim(), category: v => String(v ?? '').trim(), note: v => String(v ?? '').trim() };
+api.get('/bookmarks', (req, res) => res.json(db.prepare('SELECT * FROM bookmarks ORDER BY id DESC').all()));
+api.post('/bookmarks', (req, res) => {
+  const url = normUrl(req.body.url);
+  if (!url) throw fail(400, 'URL required');
+  const f = BOOKMARK_FIELDS;
+  const r = db.prepare('INSERT INTO bookmarks(url, title, category, note) VALUES (?, ?, ?, ?)')
+    .run(url, f.title(req.body.title), f.category(req.body.category), f.note(req.body.note));
+  const id = Number(r.lastInsertRowid);
+  reindex('bookmark', id);
+  res.json(db.prepare('SELECT * FROM bookmarks WHERE id = ?').get(id));
+});
+api.patch('/bookmarks/:id', (req, res) => {
+  const id = intId(req.params.id), sets = [], args = [];
+  for (const [k, clean] of Object.entries(BOOKMARK_FIELDS)) {
+    if (!(k in req.body)) continue;
+    const v = clean(req.body[k]);
+    if (k === 'url' && !v) throw fail(400, 'URL required');
+    sets.push(`${k} = ?`); args.push(v);
+  }
+  if (sets.length && !db.prepare(`UPDATE bookmarks SET ${sets.join(', ')} WHERE id = ?`).run(...args, id).changes) throw fail(404, 'Not found');
+  reindex('bookmark', id);
+  res.json({ ok: true });
+});
+api.delete('/bookmarks/:id', (req, res) => {
+  const id = intId(req.params.id);
+  db.prepare('DELETE FROM bookmarks WHERE id = ?').run(id);
+  unindex('bookmark', id);
+  res.json({ ok: true });
+});
+
 /* ---------- notes (one Markdown scratchpad, kept in settings) ---------- */
 api.get('/notes', (req, res) => res.json({ body_md: getSetting('notes', ''), links: [] }));
 api.patch('/notes', (req, res) => {
