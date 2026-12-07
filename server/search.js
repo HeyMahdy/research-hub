@@ -1,0 +1,53 @@
+// Keeps the FTS5 index (search_fts) in sync with the content tables.
+import { db, getSetting } from './db.js';
+import { sectionsOf } from './sections.js';
+
+function rowFor(kind, id) {
+  if (kind === 'experiment') {
+    const e = db.prepare('SELECT * FROM experiments WHERE id = ?').get(id);
+    return e && { title: `${e.code} ${e.title}`, tags: '', body: `${e.details_md}\n${e.results_md}` };
+  }
+  if (kind === 'paper') {
+    const p = db.prepare('SELECT * FROM papers WHERE id = ?').get(id);
+    return p && { title: p.title, tags: p.tags, body: [p.venue, p.year, ...sectionsOf(p).flatMap(s => [s.title, s.body])].join('\n') };
+  }
+  if (kind === 'finding') {
+    const f = db.prepare('SELECT * FROM findings WHERE id = ?').get(id);
+    return f && { title: f.title, tags: f.tags, body: f.body_md };
+  }
+  if (kind === 'note') {
+    const body = getSetting('notes', '');
+    return body.trim() ? { title: 'Notes', tags: '', body } : null;
+  }
+  if (kind === 'idea') {
+    const i = db.prepare('SELECT * FROM ideas WHERE id = ?').get(id);
+    return i && { title: i.text, tags: '', body: '' };
+  }
+  return null;
+}
+
+export function reindex(kind, id) {
+  db.prepare('DELETE FROM search_fts WHERE kind = ? AND ref_id = ?').run(kind, id);
+  const r = rowFor(kind, id);
+  if (r) db.prepare('INSERT INTO search_fts(kind, ref_id, title, tags, body) VALUES (?, ?, ?, ?, ?)').run(kind, id, r.title, r.tags, r.body);
+}
+
+export function unindex(kind, id) {
+  db.prepare('DELETE FROM search_fts WHERE kind = ? AND ref_id = ?').run(kind, id);
+}
+
+export function reindexAll() {
+  db.transaction(() => {
+    db.prepare('DELETE FROM search_fts').run();
+    for (const [kind, table] of [['experiment', 'experiments'], ['paper', 'papers'], ['finding', 'findings'], ['idea', 'ideas']]) {
+      for (const { id } of db.prepare(`SELECT id FROM ${table}`).all()) reindex(kind, id);
+    }
+    reindex('note', 1);
+  })();
+}
+
+/** Turn what the user typed into a safe FTS5 query: every word must match, as a prefix. */
+export function ftsQuery(q) {
+  const words = String(q || '').match(/[\p{L}\p{N}_]+/gu) || [];
+  return words.length ? words.map(w => `"${w}"*`).join(' ') : null;
+}

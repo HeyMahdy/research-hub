@@ -1,0 +1,17 @@
+import type { Link } from './components/Doc';
+
+export type ExpRow = { id: number; code: string; title: string; status: string; date: string; links: number; preview: string };
+export type FindingRow = { id: number; title: string; date: string; tags: string; experiment_id: number | null; experiment_code: string | null; preview: string };
+export type PaperRow = { id: number; title: string; venue: string; year: string; status: string; tags: string; words: number; preview: string };
+export type Idea = { id: number; text: string; date: string };
+
+export type Experiment = { id: number; code: string; title: string; status: string; date: string; details_md: string; results_md: string; links: Link[] };
+export type Paper = {
+  id: number; title: string; venue: string; year: string; status: string; tags: string; links: Link[];
+  sections: PaperSection[];
+};
+export type PaperSection = { id: string; title: string; body: string };
+export type Finding = { id: number; title: string; body_md: string; experiment_id: number | null; tags: string; date: string; links: Link[] };
+
+export const PAPER_STATUS: Record<string, string> = { toread: 'To read', reading: 'Reading', read: 'Read' };
+export const EXP_STATUS = ['planned', 'running', 'done', 'parked'];
