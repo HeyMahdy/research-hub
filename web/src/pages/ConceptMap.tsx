@@ -14,9 +14,9 @@ type MapData = { concepts: Concept[]; links: CLink[]; refs: Ref[]; camera: Cam }
 
 const MIN_K = 0.1, MAX_K = 3, NODE_H = 44;
 const TYPE_STYLE: Record<string, { fill: string; stroke: string; label: string }> = {
-  concept: { fill: '#fff', stroke: '#A5A8EC', label: 'Concept' },
-  paper: { fill: '#FEF3E2', stroke: '#E9B872', label: 'From a paper' },
-  finding: { fill: '#E7F5EC', stroke: '#8FCBA3', label: 'My finding' },
+  concept: { fill: '#fff', stroke: '#D9A58C', label: 'Concept' },
+  paper: { fill: '#F8EBD6', stroke: '#DDB27A', label: 'From a paper' },
+  finding: { fill: '#E9EEDF', stroke: '#A9BA8A', label: 'My finding' },
 };
 // Optional per-concept colours (override the type colour). Keys must match COLORS in server/api.js.
 const COLORS: Record<string, { fill: string; stroke: string; label: string }> = {
@@ -169,19 +169,19 @@ const Node = memo(function Node({ c, sel, linked }: { c: Concept; sel: boolean; 
   const y0 = 5 - (lines.length - 1) * LINE_H / 2;
   return (
     <g data-id={c.id} className={'map-node' + (sel ? ' sel' : '') + (linked ? ' linked' : '')} transform={`translate(${c.x} ${c.y})`}>
-      {linked && <rect x={-w / 2 - 5} y={-h / 2 - 5} width={w + 10} height={h + 10} rx={14} fill="none" stroke="#4338CA" strokeOpacity={0.35} strokeWidth={2} strokeDasharray="5 4" />}
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={10} fill={sel ? '#4338CA' : st.fill} stroke={sel || linked ? '#4338CA' : st.stroke} strokeWidth={linked ? 2 : 1.5} />
+      {linked && <rect x={-w / 2 - 5} y={-h / 2 - 5} width={w + 10} height={h + 10} rx={14} fill="none" stroke="#B4552F" strokeOpacity={0.35} strokeWidth={2} strokeDasharray="5 4" />}
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={10} fill={sel ? '#B4552F' : st.fill} stroke={sel || linked ? '#B4552F' : st.stroke} strokeWidth={linked ? 2 : 1.5} />
       {c.body?.trim() ? (
         <path className="map-has-body" d={`M${-w / 2 + 8} ${-h / 2 + 8}h8M${-w / 2 + 8} ${-h / 2 + 11}h8M${-w / 2 + 8} ${-h / 2 + 14}h5`}
-          stroke={sel ? '#C7C9F5' : '#8A8C93'} strokeWidth={1.3} strokeLinecap="round"><title>Has a description</title></path>
+          stroke={sel ? '#F0C9B8' : '#8F8D85'} strokeWidth={1.3} strokeLinecap="round"><title>Has a description</title></path>
       ) : null}
-      <text x={0} y={y0} textAnchor="middle" fontSize={13} fontWeight={600} fill={sel ? '#fff' : '#17181C'}>
+      <text x={0} y={y0} textAnchor="middle" fontSize={13} fontWeight={600} fill={sel ? '#fff' : '#141413'}>
         {lines.length === 1 ? lines[0] : lines.map((t, i) => <tspan key={i} x={0} dy={i ? LINE_H : 0}>{t}</tspan>)}
         {lines.length > 1 || lines[0] !== c.name ? <title>{c.name}</title> : null}
       </text>
-      <circle className="map-handle" data-handle={c.id} cx={w / 2} cy={0} r={6} fill="#fff" stroke="#4338CA" strokeWidth={1.5} />
+      <circle className="map-handle" data-handle={c.id} cx={w / 2} cy={0} r={6} fill="#fff" stroke="#B4552F" strokeWidth={1.5} />
       <path className="map-resize" data-resize={c.id} d={`M${w / 2 - 2} ${h / 2 - 12} L${w / 2 - 2} ${h / 2 - 2} L${w / 2 - 12} ${h / 2 - 2} Z`}
-        fill={sel ? '#fff' : '#4338CA'} />
+        fill={sel ? '#fff' : '#B4552F'} />
       <rect className="map-resize-hit" data-resize={c.id} x={w / 2 - 14} y={h / 2 - 14} width={18} height={18} fill="transparent" />
     </g>
   );
@@ -191,10 +191,10 @@ const Edge = memo(function Edge({ l, a, b, hot }: { l: CLink; a: Concept; b: Con
   const e = edgeGeom(boxOf(a), boxOf(b), l.label);
   return (
     <g data-edge={l.id}>
-      <line x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke={hot ? '#7C7FE0' : '#A3A4AC'} strokeWidth={hot ? 2 : 1.5} markerEnd={hot ? 'url(#arrow-hot)' : 'url(#arrow)'} />
+      <line x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke={hot ? '#D98E6F' : '#A3A4AC'} strokeWidth={hot ? 2 : 1.5} markerEnd={hot ? 'url(#arrow-hot)' : 'url(#arrow)'} />
       {l.label && <>
-        <rect x={e.mx - e.lw / 2} y={e.my - 10} width={e.lw} height={20} rx={10} fill="#fff" stroke="#E4E4DF" />
-        <text x={e.mx} y={e.my + 4} textAnchor="middle" fontSize={11} fill="#4B4D55">{l.label}</text>
+        <rect x={e.mx - e.lw / 2} y={e.my - 10} width={e.lw} height={20} rx={10} fill="#fff" stroke="#E5E2D8" />
+        <text x={e.mx} y={e.my + 4} textAnchor="middle" fontSize={11} fill="#4D4C47">{l.label}</text>
       </>}
     </g>
   );
@@ -611,11 +611,11 @@ export default function ConceptMap() {
       <div className="map-wrap" ref={wrapRef}>
         <svg id="mapsvg" ref={svgRef} role="img" aria-label="Concept map. Drag concepts to move them, drag the background to pan, scroll to zoom.">
           <defs>
-            <pattern id="dots" ref={patRef} width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.1" fill="#D6D6D0" /></pattern>
+            <pattern id="dots" ref={patRef} width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.1" fill="#D8D4C8" /></pattern>
             <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#A3A4AC" /></marker>
-            <marker id="arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7C7FE0" /></marker>
+            <marker id="arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#D98E6F" /></marker>
           </defs>
-          <rect width="100%" height="100%" fill="#FBFBF9" />
+          <rect width="100%" height="100%" fill="#FAF9F5" />
           <rect width="100%" height="100%" fill="url(#dots)" />
           <g ref={worldRef}>
             <g>{links.map(l => {
@@ -628,9 +628,9 @@ export default function ConceptMap() {
               return ln ? <line key={c.id} {...ln} stroke={styleOf(c).stroke} strokeWidth={1.5} strokeDasharray="3 4" /> : null;
             })}</g>}
             <g>{concepts.map(c => <Node key={c.id} c={c} sel={sel.has(c.id)} linked={!sel.has(c.id) && focus.set.has(c.id)} />)}</g>
-            <line ref={tempLine} stroke="#4338CA" strokeWidth={1.5} strokeDasharray="5 4" markerEnd="url(#arrow)" style={{ display: 'none', pointerEvents: 'none' }} />
+            <line ref={tempLine} stroke="#B4552F" strokeWidth={1.5} strokeDasharray="5 4" markerEnd="url(#arrow)" style={{ display: 'none', pointerEvents: 'none' }} />
           </g>
-          <rect ref={boxRef} fill="rgba(67,56,202,.06)" stroke="#4338CA" strokeDasharray="4 3" style={{ display: 'none', pointerEvents: 'none' }} />
+          <rect ref={boxRef} fill="rgba(180,85,47,.06)" stroke="#B4552F" strokeDasharray="4 3" style={{ display: 'none', pointerEvents: 'none' }} />
         </svg>
 
         <div className="map-cards" ref={cardsRef} style={{ display: cardsVisible ? '' : 'none' }}>
