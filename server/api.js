@@ -311,6 +311,84 @@ api.post('/notes', (req, res) => {
   res.json({ id });
 });
 
+/* ---------- literature review sheets ---------- */
+const parse = (v, fb) => { try { return JSON.parse(v); } catch { return fb; } };
+const cleanColumns = v => (Array.isArray(v) ? v : []).slice(0, 100).map(c => ({
+  id: String(c?.id || '').slice(0, 40), name: String(c?.name ?? '').slice(0, 200),
+  ...(Number.isFinite(c?.width) ? { width: Math.round(Math.min(1200, Math.max(60, c.width))) } : {}),
+})).filter(c => c.id);
+const cleanCells = v => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).slice(0, 100)
+  .map(([k, x]) => [String(k).slice(0, 40), String(x ?? '')]).filter(([, x]) => x !== ''));
+const sheetRow = r => ({ id: r.id, paper: r.paper, cells: parse(r.cells, {}), position: r.position });
+const touchSheet = id => { db.prepare("UPDATE lit_sheets SET updated_at = datetime('now') WHERE id = ?").run(id); reindex('lit_sheet', id); };
+const sheetOfRow = id => { const r = db.prepare('SELECT sheet_id FROM lit_rows WHERE id = ?').get(id); if (!r) throw fail(404, 'Not found'); return r.sheet_id; };
+
+api.get('/lit/sheets', (req, res) => {
+  res.json(db.prepare('SELECT id, name, position FROM lit_sheets ORDER BY position, id').all());
+});
+api.post('/lit/sheets', (req, res) => {
+  const pos = db.prepare('SELECT COALESCE(MAX(position), -1) + 1 p FROM lit_sheets').get().p;
+  const name = String(req.body.name || '').trim() || `Sheet ${pos + 1}`;
+  const r = db.prepare('INSERT INTO lit_sheets(name, columns, position) VALUES (?, ?, ?)').run(name, '[]', pos);
+  const id = Number(r.lastInsertRowid);
+  reindex('lit_sheet', id);
+  res.json({ id, name, position: pos });
+});
+api.get('/lit/sheets/:id', (req, res) => {
+  const id = intId(req.params.id);
+  const sh = db.prepare('SELECT * FROM lit_sheets WHERE id = ?').get(id);
+  if (!sh) throw fail(404, 'Not found');
+  res.json({ id: sh.id, name: sh.name, columns: parse(sh.columns, []),
+    rows: db.prepare('SELECT * FROM lit_rows WHERE sheet_id = ? ORDER BY position, id').all(id).map(sheetRow) });
+});
+api.patch('/lit/sheets/:id', (req, res) => {
+  const id = intId(req.params.id), sets = [], args = [];
+  if ('name' in req.body) { sets.push('name = ?'); args.push(String(req.body.name ?? '').trim().slice(0, 200)); }
+  if ('columns' in req.body) { sets.push('columns = ?'); args.push(JSON.stringify(cleanColumns(req.body.columns))); }
+  if (sets.length && !db.prepare(`UPDATE lit_sheets SET ${sets.join(', ')} WHERE id = ?`).run(...args, id).changes) throw fail(404, 'Not found');
+  touchSheet(id);
+  res.json({ ok: true });
+});
+api.delete('/lit/sheets/:id', (req, res) => {
+  const id = intId(req.params.id);
+  db.prepare('DELETE FROM lit_sheets WHERE id = ?').run(id); // rows cascade
+  unindex('lit_sheet', id);
+  res.json({ ok: true });
+});
+/** Add rows (one, or several when pasting). Body: { rows: [{ paper, cells }] } */
+api.post('/lit/sheets/:id/rows', (req, res) => {
+  const sid = intId(req.params.id);
+  if (!db.prepare('SELECT 1 FROM lit_sheets WHERE id = ?').get(sid)) throw fail(404, 'Not found');
+  const list = (Array.isArray(req.body.rows) ? req.body.rows : [req.body]).slice(0, 2000);
+  let pos = db.prepare('SELECT COALESCE(MAX(position), -1) + 1 p FROM lit_rows WHERE sheet_id = ?').get(sid).p;
+  const ins = db.prepare('INSERT INTO lit_rows(sheet_id, paper, cells, position) VALUES (?, ?, ?, ?)');
+  const out = db.transaction(() => list.map(r => {
+    const x = ins.run(sid, String(r?.paper ?? ''), JSON.stringify(cleanCells(r?.cells)), pos++);
+    return sheetRow(db.prepare('SELECT * FROM lit_rows WHERE id = ?').get(x.lastInsertRowid));
+  }))();
+  touchSheet(sid);
+  res.json(out);
+});
+api.post('/lit/sheets/:id/order', (req, res) => {
+  const sid = intId(req.params.id), st = db.prepare('UPDATE lit_rows SET position = ? WHERE id = ? AND sheet_id = ?');
+  db.transaction(() => (Array.isArray(req.body.ids) ? req.body.ids : []).forEach((rid, i) => st.run(i, intId(rid), sid)))();
+  res.json({ ok: true });
+});
+api.patch('/lit/rows/:id', (req, res) => {
+  const id = intId(req.params.id), sid = sheetOfRow(id), sets = [], args = [];
+  if ('paper' in req.body) { sets.push('paper = ?'); args.push(String(req.body.paper ?? '')); }
+  if ('cells' in req.body) { sets.push('cells = ?'); args.push(JSON.stringify(cleanCells(req.body.cells))); }
+  if (sets.length) db.prepare(`UPDATE lit_rows SET ${sets.join(', ')} WHERE id = ?`).run(...args, id);
+  touchSheet(sid);
+  res.json({ ok: true });
+});
+api.delete('/lit/rows/:id', (req, res) => {
+  const id = intId(req.params.id), sid = sheetOfRow(id);
+  db.prepare('DELETE FROM lit_rows WHERE id = ?').run(id);
+  touchSheet(sid);
+  res.json({ ok: true });
+});
+
 /* ---------- images ---------- */
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 60 * 1024 * 1024 } });
 api.post('/images', upload.single('file'), async (req, res) => {

@@ -161,4 +161,30 @@ export const MIGRATIONS = [
   DELETE FROM search_fts WHERE kind = 'note';
   INSERT INTO search_fts(kind, ref_id, title, tags, body) SELECT 'note', id, title, '', body_md FROM notes;
   `,
+  // 9: an early literature-review schema, replaced by 10 before release (dropped there).
+  `SELECT 1;`,
+  // 10: literature review sheets: a spreadsheet per topic. Rows are papers, columns are your own labels.
+  //     columns = JSON [{id, name, width}]; cells = JSON {columnId: text}.
+  `
+  DROP TABLE IF EXISTS lit_sparks;
+  DROP TABLE IF EXISTS lit_entries;
+  DROP TABLE IF EXISTS lit_reviews;
+  DELETE FROM search_fts WHERE kind = 'lit_review';
+  CREATE TABLE lit_sheets (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL DEFAULT '',
+    columns TEXT NOT NULL DEFAULT '[]',
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE lit_rows (
+    id INTEGER PRIMARY KEY,
+    sheet_id INTEGER NOT NULL REFERENCES lit_sheets(id) ON DELETE CASCADE,
+    paper TEXT NOT NULL DEFAULT '',
+    cells TEXT NOT NULL DEFAULT '{}',
+    position INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX lit_rows_sheet ON lit_rows(sheet_id, position);
+  `,
 ];

@@ -31,6 +31,15 @@ function rowFor(kind, id) {
     const c = db.prepare('SELECT * FROM concept_cards WHERE id = ?').get(id);
     return c && { title: c.title, tags: c.category, body: `${c.summary}\n${c.body_md}` };
   }
+  if (kind === 'lit_sheet') {
+    const sh = db.prepare('SELECT * FROM lit_sheets WHERE id = ?').get(id);
+    if (!sh) return null;
+    const rows = db.prepare('SELECT * FROM lit_rows WHERE sheet_id = ?').all(id);
+    const cells = r => { try { return Object.values(JSON.parse(r.cells || '{}')).join('\n'); } catch { return ''; } };
+    let cols = [];
+    try { cols = JSON.parse(sh.columns).map(c => c.name); } catch { /* ignore */ }
+    return { title: sh.name || 'Untitled sheet', tags: '', body: [...cols, ...rows.flatMap(r => [r.paper, cells(r)])].join('\n') };
+  }
   return null;
 }
 
@@ -47,7 +56,7 @@ export function unindex(kind, id) {
 export function reindexAll() {
   db.transaction(() => {
     db.prepare('DELETE FROM search_fts').run();
-    for (const [kind, table] of [['experiment', 'experiments'], ['paper', 'papers'], ['finding', 'findings'], ['idea', 'ideas'], ['bookmark', 'bookmarks'], ['concept_card', 'concept_cards'], ['note', 'notes']]) {
+    for (const [kind, table] of [['experiment', 'experiments'], ['paper', 'papers'], ['finding', 'findings'], ['idea', 'ideas'], ['bookmark', 'bookmarks'], ['concept_card', 'concept_cards'], ['note', 'notes'], ['lit_sheet', 'lit_sheets']]) {
       for (const { id } of db.prepare(`SELECT id FROM ${table}`).all()) reindex(kind, id);
     }
   })();

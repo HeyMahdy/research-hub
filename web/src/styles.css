@@ -370,3 +370,55 @@ a.ccard { text-decoration: none; }
 .fmt-sep { width: 1px; height: 18px; background: rgba(255,255,255,.2); margin: 0 3px; }
 .fmt-swatch { width: 12px; height: 12px; border-radius: 3px; background: #FDE68A; }
 .prose mark { background: #FDE68A; color: inherit; padding: 1px 2px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* ---------- Literature review: a plain spreadsheet ---------- */
+.sh-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; }
+.sh-head h2 { margin: 0; }
+.sh-grid { overflow: auto; max-height: calc(100vh - 190px); border: 1px solid #DADCE0; background: #fff; outline: none; }
+.sh-grid table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: max-content; min-width: 100%; font-size: 13px; line-height: 1.45; color: #202124; }
+.sh-grid th, .sh-grid td { border-right: 1px solid #E2E3E3; border-bottom: 1px solid #E2E3E3; padding: 0; vertical-align: top; text-align: left; position: relative; }
+.sh-grid thead th { position: sticky; top: 0; z-index: 3; background: #F8F9FA; font-weight: 600; color: #3C4043; border-bottom-color: #C4C7C5; }
+.sh-grid th.sh-hl { background: #E8EAED; }
+.sh-corner { position: sticky !important; left: 0; z-index: 5 !important; }
+.sh-rn { position: sticky; left: 0; z-index: 2; background: #F8F9FA; text-align: center !important; color: #5F6368; font-weight: 400; vertical-align: middle !important; border-right-color: #C4C7C5 !important; }
+.sh-rn-btn { border: 0; background: none; font: inherit; font-size: 12px; color: inherit; width: 100%; min-height: 28px; cursor: pointer; }
+.sh-rn-btn:hover { background: #E8EAED; }
+.sh-rn-new { font-size: 13px; color: #9AA0A6; }
+.sh-h { display: flex; align-items: center; gap: 4px; padding: 6px 8px; min-height: 30px; }
+.sh-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+.sh-placeholder { color: #9AA0A6; font-weight: 400; }
+.sh-rename { flex: 1; width: 100%; padding: 2px 4px; font-size: 13px; font-weight: 600; border-radius: 3px; border: 1px solid #1A73E8; box-shadow: none !important; }
+.sh-caret { border: 0; background: none; color: #5F6368; font-size: 11px; width: 20px; height: 20px; border-radius: 3px; cursor: pointer; opacity: 0; flex: 0 0 auto; }
+th:hover > .sh-h .sh-caret, .sh-tab:hover .sh-caret, .sh-tab.on .sh-caret { opacity: 1; }
+.sh-caret:hover { background: #DADCE0; }
+.sh-resize { position: absolute; top: 0; right: -3px; width: 6px; height: 100%; cursor: col-resize; z-index: 4; }
+.sh-resize:hover { background: #1A73E8; }
+.sh-grid td { background: #fff; cursor: cell; }
+.sh-grid td.sh-paper { font-weight: 500; }
+.sh-v { padding: 5px 8px; min-height: 28px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sh-grid td.sh-sel { box-shadow: inset 0 0 0 2px #1A73E8; }
+.sh-grid:not(:focus-within) td.sh-sel { box-shadow: inset 0 0 0 2px #A8C7FA; }
+.sh-edit { position: absolute; top: 0; left: 0; z-index: 6; width: 100%; min-width: 100%; min-height: 100%; resize: none; overflow: hidden;
+  padding: 5px 8px; border: 2px solid #1A73E8; border-radius: 0; font: inherit; font-size: 13px; line-height: 1.45; color: #202124; background: #fff; box-shadow: 0 2px 6px rgba(60,64,67,.3) !important; }
+.sh-edit:focus { border-color: #1A73E8; }
+.sh-add-col { background: #fff; border-right: 0 !important; }
+thead .sh-add-col { background: #F8F9FA !important; }
+.sh-add-col button { border: 0; background: none; font: inherit; font-weight: 400; font-size: 13px; color: #1A73E8; padding: 6px 8px; cursor: pointer; white-space: nowrap; }
+.sh-add-col button:hover { text-decoration: underline; }
+.sh-menu { position: absolute; top: 100%; left: 0; z-index: 20; min-width: 180px; background: #fff; border: 1px solid #DADCE0; border-radius: 4px; box-shadow: 0 4px 12px rgba(60,64,67,.2); padding: 4px 0; display: flex; flex-direction: column; text-align: left; }
+.sh-rn .sh-menu { left: 100%; top: 0; }
+.sh-menu button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 400; color: #202124; text-align: left; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.sh-menu button:hover { background: #F1F3F4; }
+.sh-menu button.danger { color: #B3261E; }
+.sh-tabs { display: flex; align-items: stretch; gap: 2px; background: #F8F9FA; border: 1px solid #DADCE0; border-top: 0; padding: 0 6px; min-height: 36px; overflow-x: auto; }
+.sh-tab-add { border: 0; background: none; font-size: 18px; color: #5F6368; width: 32px; cursor: pointer; border-radius: 4px; margin: 3px 4px 3px 0; }
+.sh-tab-add:hover { background: #E8EAED; }
+.sh-tab { position: relative; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 12px; font-size: 13px; color: #3C4043; cursor: pointer; border-bottom: 3px solid transparent; max-width: 220px; }
+.sh-tab:hover { background: #F1F3F4; }
+.sh-tab.on { background: #fff; color: #1A73E8; font-weight: 600; border-bottom-color: #1A73E8; cursor: default; }
+.sh-tab .sh-menu { top: auto; bottom: 100%; }
+.sh-tab .sh-rename { font-size: 13px; width: 140px; }
+.sh-help { margin-top: 8px; }
+.sh-x { border: 0; background: none; color: #5F6368; font-size: 15px; line-height: 1; width: 20px; height: 20px; border-radius: 3px; cursor: pointer; flex: 0 0 auto; opacity: .35; }
+.sh-x:hover { opacity: 1; background: #FCE8E6; color: #B3261E; }
+.sh-caret { opacity: .35; }

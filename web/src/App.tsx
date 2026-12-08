@@ -13,6 +13,7 @@ import Backup from './pages/Backup';
 import { NoteDoc, NotesList } from './pages/Notes';
 import Links from './pages/Links';
 import { Concepts } from './pages/Concepts';
+import { ReviewDoc, ReviewList } from './pages/Review';
 
 export default function App() {
   const route = useRoute();
@@ -47,6 +48,7 @@ export default function App() {
   else if (section === 'map') body = <ConceptMap />;
   else if (section === 'notes') body = id ? <NoteDoc id={id} /> : <NotesList />;
   else if (section === 'links') body = <Links />;
+  else if (section === 'review') body = id ? <ReviewDoc id={id} /> : <ReviewList />;
   else if (section === 'concepts') body = <Concepts initialId={id} />;
   else if (section === 'backup') body = <Backup onRestored={() => setVersion(v => v + 1)} />;
   else body = <Dashboard />;
@@ -55,7 +57,7 @@ export default function App() {
     <div className="layout">
       <Sidebar section={section} onSearch={() => setSearch(true)} onReset={reset} />
       <main>
-        <div className={'wrap' + (section === 'map' ? ' wide' : '')}>
+        <div className={'wrap' + (section === 'map' || (section === 'review' && id) ? ' wide' : '')}>
           {notice && <div className="notice" role="status">{notice}</div>}
           <div key={`${section}/${id}/${version}`} style={{ display: 'contents' }}>{body}</div>
         </div>

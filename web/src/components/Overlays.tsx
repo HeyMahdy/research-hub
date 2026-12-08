@@ -28,6 +28,7 @@ const KIND: Record<string, [string, (id: number) => string]> = {
   note: ['Note', id => `notes/${id}`],
   bookmark: ['Link', () => 'links'],
   concept_card: ['Concept', id => `concepts/${id}`],
+  lit_sheet: ['Lit review', id => `review/${id}`],
 };
 
 function Snippet({ text }: { text: string }) {

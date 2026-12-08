@@ -20,3 +20,8 @@ export const EXP_STATUS = ['planned', 'running', 'done', 'parked'];
 export type ConceptCard = { id: number; title: string; summary: string; category: string; body_md: string; created_at: string; updated_at: string; links: Link[] };
 export type NoteRow = { id: number; title: string; created_at: string; updated_at: string; preview: string; words: number };
 export type Note = { id: number; title: string; body_md: string; created_at: string; updated_at: string; links: Link[] };
+
+export type SheetColumn = { id: string; name: string; width?: number };
+export type SheetRow = { id: number; paper: string; cells: Record<string, string>; position: number };
+export type Sheet = { id: number; name: string; columns: SheetColumn[]; rows: SheetRow[] };
+export type SheetTab = { id: number; name: string; position: number };
