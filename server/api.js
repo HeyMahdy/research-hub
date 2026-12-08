@@ -159,7 +159,7 @@ api.post('/findings', (req, res) => {
 api.get('/concept_cards', (req, res) => {
   res.json(db.prepare('SELECT * FROM concept_cards ORDER BY updated_at DESC, id DESC').all().map(c => ({
     id: c.id, title: c.title, summary: c.summary, category: c.category, created_at: c.created_at, updated_at: c.updated_at,
-    preview: c.summary.trim() ? '' : mdToText(c.body_md).slice(0, 240),
+    preview: mdToText(c.body_md).slice(0, 240),
     words: String(c.body_md).split(/\s+/).filter(Boolean).length,
   })));
 });

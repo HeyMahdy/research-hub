@@ -12,7 +12,7 @@ import ConceptMap from './pages/ConceptMap';
 import Backup from './pages/Backup';
 import Notes from './pages/Notes';
 import Links from './pages/Links';
-import { ConceptCardDoc, Concepts } from './pages/Concepts';
+import { Concepts } from './pages/Concepts';
 
 export default function App() {
   const route = useRoute();
@@ -47,7 +47,7 @@ export default function App() {
   else if (section === 'map') body = <ConceptMap />;
   else if (section === 'notes') body = <Notes />;
   else if (section === 'links') body = <Links />;
-  else if (section === 'concepts') body = id ? <ConceptCardDoc id={id} /> : <Concepts />;
+  else if (section === 'concepts') body = <Concepts initialId={id} />;
   else if (section === 'backup') body = <Backup onRestored={() => setVersion(v => v + 1)} />;
   else body = <Dashboard />;
 
