@@ -33,7 +33,10 @@ export function Concepts() {
   const [items, setItems] = useState<ConceptCardRow[] | null>(null);
   const [q, setQ] = useState(view.q);
   const [filter, setFilter] = useState(view.filter);
-  useEffect(() => { settled().then(() => api.get<ConceptCardRow[]>('/concept_cards')).then(setItems); }, []);
+  useEffect(() => {
+    settled().then(() => api.get<ConceptCardRow[]>('/concept_cards')).then(setItems)
+      .catch(e => { setItems([]); notify(`Could not load concepts: ${(e as Error).message}. If the server was running before this update, restart it.`); });
+  }, []);
   useEffect(() => { view.q = q; view.filter = filter; }, [q, filter]);
 
   const categories = useMemo(() => {
