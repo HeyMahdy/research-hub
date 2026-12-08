@@ -187,4 +187,15 @@ export const MIGRATIONS = [
   );
   CREATE INDEX lit_rows_sheet ON lit_rows(sheet_id, position);
   `,
+  // 11: a to-do list. done_at is set when a task is ticked off; due is an optional YYYY-MM-DD.
+  `
+  CREATE TABLE todos (
+    id INTEGER PRIMARY KEY,
+    text TEXT NOT NULL DEFAULT '',
+    due TEXT NOT NULL DEFAULT '',
+    done INTEGER NOT NULL DEFAULT 0,
+    done_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];

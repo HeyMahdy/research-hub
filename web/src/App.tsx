@@ -14,6 +14,7 @@ import { NoteDoc, NotesList } from './pages/Notes';
 import Links from './pages/Links';
 import { Concepts } from './pages/Concepts';
 import { ReviewDoc, ReviewList } from './pages/Review';
+import Todos from './pages/Todos';
 
 export default function App() {
   const route = useRoute();
@@ -49,6 +50,7 @@ export default function App() {
   else if (section === 'notes') body = id ? <NoteDoc id={id} /> : <NotesList />;
   else if (section === 'links') body = <Links />;
   else if (section === 'review') body = id ? <ReviewDoc id={id} /> : <ReviewList />;
+  else if (section === 'todos') body = <Todos />;
   else if (section === 'concepts') body = <Concepts initialId={id} />;
   else if (section === 'backup') body = <Backup onRestored={() => setVersion(v => v + 1)} />;
   else body = <Dashboard />;

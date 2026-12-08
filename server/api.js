@@ -257,6 +257,42 @@ api.post('/ideas/:id/experiment', (req, res) => {
   res.json({ id: createExperiment(idea.text) });
 });
 
+/* ---------- to-do list ---------- */
+const DUE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const cleanDue = v => { const d = String(v ?? '').trim(); if (d && !DUE_RE.test(d)) throw fail(400, 'Bad date'); return d; };
+const todoOut = t => ({ ...t, done: !!t.done });
+// Open tasks first (soonest due, undated last, then oldest first); done tasks most recently finished first.
+api.get('/todos', (req, res) => res.json(db.prepare(`SELECT * FROM todos ORDER BY done,
+  CASE WHEN done THEN '' WHEN due = '' THEN '9999' ELSE due END, done_at DESC, id`).all().map(todoOut)));
+api.post('/todos', (req, res) => {
+  const text = String(req.body.text || '').trim().slice(0, 2000);
+  if (!text) throw fail(400, 'Text required');
+  const r = db.prepare('INSERT INTO todos(text, due) VALUES (?, ?)').run(text, cleanDue(req.body.due));
+  const id = Number(r.lastInsertRowid);
+  reindex('todo', id);
+  res.json(todoOut(db.prepare('SELECT * FROM todos WHERE id = ?').get(id)));
+});
+api.patch('/todos/:id', (req, res) => {
+  const id = intId(req.params.id), sets = [], args = [];
+  if ('text' in req.body) { const t = String(req.body.text ?? '').trim().slice(0, 2000); if (!t) throw fail(400, 'Text required'); sets.push('text = ?'); args.push(t); }
+  if ('due' in req.body) { sets.push('due = ?'); args.push(cleanDue(req.body.due)); }
+  if ('done' in req.body) { sets.push("done = ?, done_at = CASE WHEN ? THEN COALESCE(done_at, datetime('now')) END"); const d = req.body.done ? 1 : 0; args.push(d, d); }
+  if (sets.length && !db.prepare(`UPDATE todos SET ${sets.join(', ')} WHERE id = ?`).run(...args, id).changes) throw fail(404, 'Not found');
+  reindex('todo', id);
+  res.json(todoOut(db.prepare('SELECT * FROM todos WHERE id = ?').get(id)));
+});
+api.delete('/todos/:id', (req, res) => {
+  const id = intId(req.params.id);
+  db.prepare('DELETE FROM todos WHERE id = ?').run(id);
+  unindex('todo', id);
+  res.json({ ok: true });
+});
+api.post('/todos/clear-done', (req, res) => {
+  const ids = db.prepare('SELECT id FROM todos WHERE done').all().map(r => r.id);
+  db.transaction(() => { db.prepare('DELETE FROM todos WHERE done').run(); ids.forEach(id => unindex('todo', id)); })();
+  res.json({ ok: true, removed: ids.length });
+});
+
 /* ---------- bookmarks (the Links page) ---------- */
 // Only web/mail/file links are kept as-is; anything else is treated as a bare address (so no javascript: hrefs).
 const normUrl = v => {

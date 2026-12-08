@@ -25,3 +25,5 @@ export type SheetColumn = { id: string; name: string; width?: number };
 export type SheetRow = { id: number; paper: string; cells: Record<string, string>; position: number };
 export type Sheet = { id: number; name: string; columns: SheetColumn[]; rows: SheetRow[] };
 export type SheetTab = { id: number; name: string; position: number };
+
+export type Todo = { id: number; text: string; due: string; done: boolean; done_at: string | null; created_at: string };

@@ -51,7 +51,7 @@ export async function importPrototype(data) {
 
   // 2. Everything else in one transaction.
   db.transaction(() => {
-    for (const t of ['lit_rows', 'lit_sheets', 'concept_refs', 'concept_links', 'concepts', 'links', 'findings', 'experiments', 'papers', 'ideas', 'bookmarks', 'concept_cards']) db.prepare(`DELETE FROM ${t}`).run();
+    for (const t of ['todos', 'lit_rows', 'lit_sheets', 'concept_refs', 'concept_links', 'concepts', 'links', 'findings', 'experiments', 'papers', 'ideas', 'bookmarks', 'concept_cards']) db.prepare(`DELETE FROM ${t}`).run();
     db.prepare("DELETE FROM settings WHERE key IN ('question', 'map_camera')").run();
 
     if (data.question != null) setSetting('question', str(data.question));
