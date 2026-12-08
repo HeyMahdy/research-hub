@@ -37,6 +37,11 @@ const DOCS = {
     fields: ['title', 'body_md', 'experiment_id', 'tags', 'date'],
     enums: {},
   },
+  concept_card: {
+    table: 'concept_cards',
+    fields: ['title', 'summary', 'category', 'body_md'],
+    enums: {},
+  },
 };
 
 function linksOf(type, id) {
@@ -150,6 +155,23 @@ api.post('/findings', (req, res) => {
   res.json({ id });
 });
 
+/* ---------- concept cards (the Concepts page) ---------- */
+api.get('/concept_cards', (req, res) => {
+  res.json(db.prepare('SELECT * FROM concept_cards ORDER BY updated_at DESC, id DESC').all().map(c => ({
+    id: c.id, title: c.title, summary: c.summary, category: c.category, created_at: c.created_at, updated_at: c.updated_at,
+    preview: c.summary.trim() ? '' : mdToText(c.body_md).slice(0, 240),
+    words: String(c.body_md).split(/\s+/).filter(Boolean).length,
+  })));
+});
+api.post('/concept_cards', (req, res) => {
+  const title = String(req.body.title || '').trim();
+  if (!title) throw fail(400, 'Name required');
+  const r = db.prepare('INSERT INTO concept_cards(title, category) VALUES (?, ?)').run(title, String(req.body.category || '').trim());
+  const id = Number(r.lastInsertRowid);
+  reindex('concept_card', id);
+  res.json({ id });
+});
+
 /* ---------- generic document read / update / delete ---------- */
 for (const [type, cfg] of Object.entries(DOCS)) {
   const base = `/${cfg.table}/:id`;
@@ -195,7 +217,7 @@ for (const [type, cfg] of Object.entries(DOCS)) {
 /* ---------- links ---------- */
 api.post('/links', (req, res) => {
   const { owner_type } = req.body;
-  if (!DOCS[owner_type]) throw fail(400, 'Bad owner_type');
+  if (!DOCS[owner_type] || owner_type === 'concept_card') throw fail(400, 'Bad owner_type'); // the links table only allows the first three
   const owner_id = intId(req.body.owner_id);
   let url = String(req.body.url || '').trim();
   if (!url) throw fail(400, 'URL required');
