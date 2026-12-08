@@ -19,7 +19,7 @@ const md = new MarkdownIt({
     return escapeHtml(code);
   },
 });
-md.use(texmath, { engine: katex, delimiters: 'dollars', katexOptions: { throwOnError: false, output: 'htmlAndMathml' } });
+md.use(texmath, { engine: katex, delimiters: ['dollars', 'brackets'], katexOptions: { throwOnError: false, output: 'htmlAndMathml' } });
 
 // ==text== → <mark>text</mark> (yellow highlight). The inside is parsed as normal inline Markdown.
 md.inline.ruler.before('emphasis', 'mark', (state, silent) => {
@@ -85,11 +85,41 @@ md.core.ruler.after('inline', 'task-lists', state => {
   }
 });
 
+// Maths pasted from chat assistants often loses its backslashes: a display formula becomes
+// "[" / formula / "]" on their own lines and inline maths "( \mu_x )". Turn those back into
+// $$…$$ and $…$ (only when the inside looks like TeX), leaving code blocks alone.
+const TEXISH = /\\[a-zA-Z]+|[_^]\{/;
+const INLINE_PAREN = /\(\s((?:[^()\n]|\([^()\n]*\))+?)\s\)/g;
+function normalizeMath(text: string): string {
+  if (!/[[(]/.test(text)) return text;
+  const lines = text.split('\n'), out: string[] = [];
+  let fence: string | null = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i], f = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length) fence = null; out.push(line); continue; }
+    if (f) { fence = f[1]; out.push(line); continue; }
+    if (line.trim() === '[') {
+      const end = lines.findIndex((l, j) => j > i && l.trim() === ']');
+      const body = end > 0 ? lines.slice(i + 1, end) : [];
+      if (body.length && body.every(l => l.trim()) && TEXISH.test(body.join(' '))) {
+        const pad = line.slice(0, line.indexOf('['));
+        out.push(pad + '$$', ...body, pad + '$$');
+        i = end;
+        continue;
+      }
+    }
+    out.push(line.includes('(') && !line.includes('`')
+      ? line.replace(INLINE_PAREN, (m, tex: string) => (TEXISH.test(tex) ? `$${tex.trim()}$` : m))
+      : line);
+  }
+  return out.join('\n');
+}
+
 const cache = new Map<string, string>();
 export function renderMarkdown(text: string): string {
   const hit = cache.get(text);
   if (hit !== undefined) return hit;
-  const html = DOMPurify.sanitize(md.render(text || ''), { ADD_ATTR: ['target'] });
+  const html = DOMPurify.sanitize(md.render(normalizeMath(text || '')), { ADD_ATTR: ['target'] });
   if (cache.size > 300) cache.delete(cache.keys().next().value!);
   cache.set(text, html);
   return html;
