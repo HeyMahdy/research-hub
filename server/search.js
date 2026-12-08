@@ -1,5 +1,5 @@
 // Keeps the FTS5 index (search_fts) in sync with the content tables.
-import { db, getSetting } from './db.js';
+import { db } from './db.js';
 import { sectionsOf } from './sections.js';
 
 function rowFor(kind, id) {
@@ -16,8 +16,8 @@ function rowFor(kind, id) {
     return f && { title: f.title, tags: f.tags, body: f.body_md };
   }
   if (kind === 'note') {
-    const body = getSetting('notes', '');
-    return body.trim() ? { title: 'Notes', tags: '', body } : null;
+    const n = db.prepare('SELECT * FROM notes WHERE id = ?').get(id);
+    return n && { title: n.title || 'Untitled note', tags: '', body: n.body_md };
   }
   if (kind === 'idea') {
     const i = db.prepare('SELECT * FROM ideas WHERE id = ?').get(id);
@@ -47,10 +47,9 @@ export function unindex(kind, id) {
 export function reindexAll() {
   db.transaction(() => {
     db.prepare('DELETE FROM search_fts').run();
-    for (const [kind, table] of [['experiment', 'experiments'], ['paper', 'papers'], ['finding', 'findings'], ['idea', 'ideas'], ['bookmark', 'bookmarks'], ['concept_card', 'concept_cards']]) {
+    for (const [kind, table] of [['experiment', 'experiments'], ['paper', 'papers'], ['finding', 'findings'], ['idea', 'ideas'], ['bookmark', 'bookmarks'], ['concept_card', 'concept_cards'], ['note', 'notes']]) {
       for (const { id } of db.prepare(`SELECT id FROM ${table}`).all()) reindex(kind, id);
     }
-    reindex('note', 1);
   })();
 }
 

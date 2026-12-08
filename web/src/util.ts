@@ -57,3 +57,11 @@ export function openLightbox(src: string) {
 export function notify(text: string) {
   window.dispatchEvent(new CustomEvent('rh:notice', { detail: text }));
 }
+
+/** A SQLite UTC timestamp ("YYYY-MM-DD HH:MM:SS") as a short local date, e.g. "Dec 8" (year added if not this year). */
+export function shortDate(ts: string) {
+  const d = new Date(ts.replace(' ', 'T') + 'Z');
+  if (isNaN(+d)) return ts.slice(0, 10);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+}

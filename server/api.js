@@ -37,6 +37,11 @@ const DOCS = {
     fields: ['title', 'body_md', 'experiment_id', 'tags', 'date'],
     enums: {},
   },
+  note: {
+    table: 'notes',
+    fields: ['title', 'body_md'],
+    enums: {},
+  },
   concept_card: {
     table: 'concept_cards',
     fields: ['title', 'summary', 'category', 'body_md'],
@@ -217,7 +222,7 @@ for (const [type, cfg] of Object.entries(DOCS)) {
 /* ---------- links ---------- */
 api.post('/links', (req, res) => {
   const { owner_type } = req.body;
-  if (!DOCS[owner_type] || owner_type === 'concept_card') throw fail(400, 'Bad owner_type'); // the links table only allows the first three
+  if (!['experiment', 'paper', 'finding'].includes(owner_type)) throw fail(400, 'Bad owner_type'); // what the links table allows
   const owner_id = intId(req.body.owner_id);
   let url = String(req.body.url || '').trim();
   if (!url) throw fail(400, 'URL required');
@@ -291,14 +296,19 @@ api.delete('/bookmarks/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-/* ---------- notes (one Markdown scratchpad, kept in settings) ---------- */
-api.get('/notes', (req, res) => res.json({ body_md: getSetting('notes', ''), links: [] }));
-api.patch('/notes', (req, res) => {
-  if ('body_md' in req.body) {
-    setSetting('notes', String(req.body.body_md ?? ''));
-    reindex('note', 1);
-  }
-  res.json({ ok: true });
+/* ---------- notes (many Markdown pages; read/update/delete via the generic document routes) ---------- */
+api.get('/notes', (req, res) => {
+  res.json(db.prepare('SELECT * FROM notes ORDER BY updated_at DESC, id DESC').all().map(n => ({
+    id: n.id, title: n.title, created_at: n.created_at, updated_at: n.updated_at,
+    preview: mdToText(n.body_md).slice(0, 300),
+    words: String(n.body_md).split(/\s+/).filter(Boolean).length,
+  })));
+});
+api.post('/notes', (req, res) => {
+  const r = db.prepare('INSERT INTO notes(title) VALUES (?)').run(String(req.body.title || '').trim());
+  const id = Number(r.lastInsertRowid);
+  reindex('note', id);
+  res.json({ id });
 });
 
 /* ---------- images ---------- */

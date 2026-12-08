@@ -10,7 +10,7 @@ import { PaperDoc, ReadingList } from './pages/Reading';
 import Ideas from './pages/Ideas';
 import ConceptMap from './pages/ConceptMap';
 import Backup from './pages/Backup';
-import Notes from './pages/Notes';
+import { NoteDoc, NotesList } from './pages/Notes';
 import Links from './pages/Links';
 import { Concepts } from './pages/Concepts';
 
@@ -45,7 +45,7 @@ export default function App() {
   else if (section === 'reading') body = id ? <PaperDoc id={id} /> : <ReadingList />;
   else if (section === 'ideas') body = <Ideas />;
   else if (section === 'map') body = <ConceptMap />;
-  else if (section === 'notes') body = <Notes />;
+  else if (section === 'notes') body = id ? <NoteDoc id={id} /> : <NotesList />;
   else if (section === 'links') body = <Links />;
   else if (section === 'concepts') body = <Concepts initialId={id} />;
   else if (section === 'backup') body = <Backup onRestored={() => setVersion(v => v + 1)} />;

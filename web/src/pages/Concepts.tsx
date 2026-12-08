@@ -5,15 +5,7 @@ import { api, settled } from '../api';
 import { navigate } from '../router';
 import { DeleteButton, DocSection, TitleArea, useDoc } from '../components/Doc';
 import type { ConceptCard, ConceptCardRow } from '../types';
-import { notify } from '../util';
-
-// created_at / updated_at are SQLite UTC timestamps ("YYYY-MM-DD HH:MM:SS").
-function when(ts: string) {
-  const d = new Date(ts.replace(' ', 'T') + 'Z');
-  if (isNaN(+d)) return ts.slice(0, 10);
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
-}
+import { notify, shortDate as when } from '../util';
 
 export function Concepts({ initialId }: { initialId: number | null }) {
   const [items, setItems] = useState<ConceptCardRow[] | null>(null);

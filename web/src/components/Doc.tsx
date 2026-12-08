@@ -73,7 +73,7 @@ export function DocTop({ back, onBack, status }: { back: string; onBack: () => v
   );
 }
 
-export function TitleArea({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+export function TitleArea({ value, onChange, label, placeholder }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => grow(ref.current), [value]);
   useEffect(() => {
@@ -82,7 +82,7 @@ export function TitleArea({ value, onChange, label }: { value: string; onChange:
     return () => window.removeEventListener('resize', on);
   }, []);
   return (
-    <textarea ref={ref} className="doc-title doc-title-area" aria-label={label} rows={1} value={value}
+    <textarea ref={ref} className="doc-title doc-title-area" aria-label={label} placeholder={placeholder} rows={1} value={value}
       onChange={e => onChange(e.target.value.replace(/\n/g, ' '))}
       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
   );

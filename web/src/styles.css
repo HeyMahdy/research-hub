@@ -353,3 +353,11 @@ code { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
 .anth-doc .doc-edit { font-family: var(--a-serif); font-size: 17.5px; min-height: 260px; }
 @media (prefers-reduced-motion: reduce) { .ccard, .ccard::before, .ccard-go, .ccard-plus, .cpanel, .cpanel-backdrop { animation: none; transition: none; } .ccard:hover, .ccard:focus-visible { transform: none; } }
 @media (max-width: 760px) { .anth-title { font-size: 34px; } .anth-doc .doc-title { font-size: 30px; } .cpanel { padding: 14px 22px 32px; } .cpanel-top { margin-right: -10px; } }
+/* Notes page: cards also show the start of the note */
+a.ccard { text-decoration: none; }
+.ccard-title.untitled { color: var(--a-muted); font-style: italic; }
+.ccard-preview { margin: 10px 0 0; font-size: 14px; line-height: 1.6; color: var(--a-text); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.ccard-preview.faint { color: var(--a-muted); font-style: italic; }
+.anth-doc-meta { margin: 10px 0 0; font-size: 12.5px; color: var(--a-muted); }
+.anth-page .doc-title-area { margin-top: 8px; }
+.anth-doc .doc-title::placeholder { color: #B5B3AA; }

@@ -25,7 +25,7 @@ const KIND: Record<string, [string, (id: number) => string]> = {
   paper: ['Paper', id => `reading/${id}`],
   finding: ['Finding', id => `findings/${id}`],
   idea: ['Idea', () => 'ideas'],
-  note: ['Notes', () => 'notes'],
+  note: ['Note', id => `notes/${id}`],
   bookmark: ['Link', () => 'links'],
   concept_card: ['Concept', id => `concepts/${id}`],
 };

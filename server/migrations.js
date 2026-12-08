@@ -146,4 +146,19 @@ export const MIGRATIONS = [
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+  // 8: notes become many pages (the Notes page). The old single scratchpad (settings.notes) becomes the first note.
+  `
+  CREATE TABLE notes (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    body_md TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  INSERT INTO notes(title, body_md)
+    SELECT 'Scratchpad', json_extract(value, '$') FROM settings
+    WHERE key = 'notes' AND json_valid(value) AND json_type(value) = 'text' AND trim(json_extract(value, '$')) <> '';
+  DELETE FROM search_fts WHERE kind = 'note';
+  INSERT INTO search_fts(kind, ref_id, title, tags, body) SELECT 'note', id, title, '', body_md FROM notes;
+  `,
 ];
