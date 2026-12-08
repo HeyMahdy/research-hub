@@ -21,6 +21,27 @@ const md = new MarkdownIt({
 });
 md.use(texmath, { engine: katex, delimiters: 'dollars', katexOptions: { throwOnError: false, output: 'htmlAndMathml' } });
 
+// ==text== → <mark>text</mark> (yellow highlight). The inside is parsed as normal inline Markdown.
+md.inline.ruler.before('emphasis', 'mark', (state, silent) => {
+  const start = state.pos, src = state.src;
+  if (src.charCodeAt(start) !== 0x3d || src.charCodeAt(start + 1) !== 0x3d || src.charCodeAt(start + 2) === 0x3d) return false;
+  const end = src.indexOf('==', start + 2);
+  if (end < 0 || end + 2 > state.posMax) return false;
+  const inner = src.slice(start + 2, end);
+  if (!inner || /^\s|\s$/.test(inner)) return false; // "a == b" isn't a highlight
+  if (!silent) {
+    state.push('mark_open', 'mark', 1);
+    const max = state.posMax;
+    state.pos = start + 2;
+    state.posMax = end;
+    state.md.inline.tokenize(state);
+    state.posMax = max;
+    state.push('mark_close', 'mark', -1);
+  }
+  state.pos = end + 2;
+  return true;
+});
+
 // Section headings are h3 in the page, so "#" inside notes renders as h3, "##" as h4, ...
 const shift = (tag: string) => 'h' + Math.min(6, Number(tag.slice(1)) + 2);
 md.renderer.rules.heading_open = (tokens, i) => `<${shift(tokens[i].tag)}>`;

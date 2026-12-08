@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { api, trackSave, uploadImage } from '../api';
 import { renderMarkdown, toggleTask } from '../markdown';
+import { caretXY, headingLevel, isHighlighted, toggleHeading, toggleHighlight, type Edit } from '../format';
 import { grow, linkName, notify, openLightbox, useTwice } from '../util';
 import { navigate } from '../router';
 
@@ -132,6 +133,45 @@ export function DocSection({ id, label, hint, value, onChange, heading }:
   const fileRef = useRef<HTMLInputElement>(null);
   const valueRef = useRef(value);
   valueRef.current = value;
+  const [bar, setBar] = useState<{ top: number; left: number; level: number; marked: boolean } | null>(null);
+  const dragging = useRef(false);
+
+  // Show the format bar above a non-empty selection in the editor.
+  const updateBar = () => {
+    const t = taRef.current;
+    if (!t || dragging.current || document.activeElement !== t || t.selectionStart === t.selectionEnd) { setBar(null); return; }
+    const { selectionStart: s, selectionEnd: e } = t;
+    const c = caretXY(t, s);
+    const room = t.offsetParent?.clientWidth ?? 600;
+    let top = t.offsetTop + c.top - 46;
+    if (top < 0) top = t.offsetTop + c.top + c.lineHeight + 6;
+    setBar({ top, left: Math.max(0, Math.min(t.offsetLeft + c.left - 8, room - 236)),
+      level: headingLevel(t.value, s), marked: isHighlighted(t.value, s, e) });
+  };
+
+  const apply = (edit: Edit | null) => {
+    const t = taRef.current;
+    if (!t || !edit) return;
+    t.focus();
+    t.setSelectionRange(edit.from, edit.to);
+    // insertText keeps the change on the browser's undo stack (Ctrl+Z).
+    if (!document.execCommand('insertText', false, edit.insert)) {
+      onChange(t.value.slice(0, edit.from) + edit.insert + t.value.slice(edit.to));
+    }
+    requestAnimationFrame(() => {
+      if (!taRef.current) return;
+      taRef.current.setSelectionRange(edit.selStart, edit.selEnd);
+      updateBar();
+    });
+  };
+  const makeHeading = (n: number) => {
+    const t = taRef.current;
+    if (t) apply(toggleHeading(t.value, t.selectionStart, t.selectionEnd, n));
+  };
+  const highlight = () => {
+    const t = taRef.current;
+    if (t) apply(toggleHighlight(t.value, t.selectionStart, t.selectionEnd));
+  };
 
   useLayoutEffect(() => { if (editing) grow(taRef.current); }, [editing, value]);
   useEffect(() => {
@@ -141,8 +181,14 @@ export function DocSection({ id, label, hint, value, onChange, heading }:
     const outside = (e: PointerEvent) => {
       if (sectionRef.current && !sectionRef.current.contains(e.target as Node)) setEditing(false);
     };
+    const up = () => { if (dragging.current) { dragging.current = false; updateBar(); } };
     document.addEventListener('pointerdown', outside, true);
-    return () => document.removeEventListener('pointerdown', outside, true);
+    document.addEventListener('pointerup', up);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('pointerup', up);
+      setBar(null);
+    };
   }, [editing]);
 
   const insertImages = async (files: File[]) => {
@@ -200,9 +246,27 @@ export function DocSection({ id, label, hint, value, onChange, heading }:
         <>
           <textarea ref={taRef} className="doc-edit" placeholder={hint} value={value}
             onChange={e => onChange(e.target.value)} onPaste={onPaste}
-            onKeyDown={e => { if (e.key === 'Escape') setEditing(false); }} />
+            onSelect={updateBar} onBlur={() => setBar(null)}
+            onPointerDown={() => { dragging.current = true; setBar(null); }}
+            onKeyDown={e => {
+              if (e.key === 'Escape') { if (bar) setBar(null); else setEditing(false); }
+              else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); highlight(); }
+              else if ((e.ctrlKey || e.metaKey) && e.altKey && /^Digit[1-3]$/.test(e.code)) { e.preventDefault(); makeHeading(Number(e.code.slice(5))); }
+            }} />
+          {bar && (
+            <div className="fmt-bar" role="toolbar" aria-label="Format selection" style={{ top: bar.top, left: bar.left }}
+              onMouseDown={e => e.preventDefault()}>
+              {[1, 2, 3].map(n => (
+                <button key={n} className={bar.level === n ? 'on' : ''} title={`Heading ${n} (${'#'.repeat(n)}) · Ctrl+Alt+${n}`}
+                  aria-pressed={bar.level === n} onClick={() => makeHeading(n)}>H{n}</button>
+              ))}
+              <span className="fmt-sep" />
+              <button className={'fmt-mark' + (bar.marked ? ' on' : '')} title="Yellow highlight (==text==) · Ctrl+Shift+H"
+                aria-pressed={bar.marked} onClick={highlight}><span className="fmt-swatch" />Highlight</button>
+            </div>
+          )}
           <div className="muted doc-help">
-            Markdown · paste or drop images · click outside to finish
+            Markdown · select text for headings &amp; highlight · paste or drop images · click outside to finish
             <button className="link-btn" onMouseDown={e => e.preventDefault()} onClick={() => fileRef.current?.click()}>Insert image</button>
             <input ref={fileRef} type="file" accept="image/*" multiple hidden
               onChange={e => { insertImages([...(e.target.files || [])]); e.target.value = ''; }} />

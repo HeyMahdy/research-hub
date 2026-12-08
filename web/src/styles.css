@@ -90,7 +90,7 @@ a { color: var(--accent); }
 .link-chip button:hover { background: var(--bg); color: #B42318; }
 .link-add { display: inline-flex; gap: 6px; flex: 1 1 320px; }
 .link-add input { height: 30px; padding: 4px 10px; font-size: 13px; border-radius: 8px; }
-.doc-section { margin-top: 28px; }
+.doc-section { margin-top: 28px; position: relative; }
 .doc-h { font-size: 22px; margin: 0 0 10px; }
 /* Paper sections: editable headings */
 .sec-head { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
@@ -361,3 +361,12 @@ a.ccard { text-decoration: none; }
 .anth-doc-meta { margin: 10px 0 0; font-size: 12.5px; color: var(--a-muted); }
 .anth-page .doc-title-area { margin-top: 8px; }
 .anth-doc .doc-title::placeholder { color: #B5B3AA; }
+
+/* Selection format bar (headings + highlight) */
+.fmt-bar { position: absolute; z-index: 20; display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--ink); border-radius: 10px; box-shadow: 0 6px 20px rgba(20,20,19,.18); white-space: nowrap; }
+.fmt-bar button { border: 0; background: none; color: #E9E7DF; font: inherit; font-size: 13px; font-weight: 600; height: 30px; min-width: 34px; padding: 0 8px; border-radius: 7px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.fmt-bar button:hover { background: rgba(255,255,255,.12); color: #fff; }
+.fmt-bar button.on { background: rgba(255,255,255,.2); color: #fff; }
+.fmt-sep { width: 1px; height: 18px; background: rgba(255,255,255,.2); margin: 0 3px; }
+.fmt-swatch { width: 12px; height: 12px; border-radius: 3px; background: #FDE68A; }
+.prose mark { background: #FDE68A; color: inherit; padding: 1px 2px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
