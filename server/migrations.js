@@ -198,4 +198,22 @@ export const MIGRATIONS = [
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+  // 12: a research-hours log. Each entry is one session (minutes on a local YYYY-MM-DD date);
+  //     hour_milestones holds the reflection written at each milestone (50, 100, 150 … hours).
+  `
+  CREATE TABLE hour_logs (
+    id INTEGER PRIMARY KEY,
+    date TEXT NOT NULL,
+    minutes INTEGER NOT NULL,
+    worked_on TEXT NOT NULL DEFAULT '',
+    learned TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX hour_logs_date ON hour_logs(date, id);
+  CREATE TABLE hour_milestones (
+    hours INTEGER PRIMARY KEY,
+    reflection TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];

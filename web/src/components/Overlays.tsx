@@ -30,6 +30,7 @@ const KIND: Record<string, [string, (id: number) => string]> = {
   concept_card: ['Concept', id => `concepts/${id}`],
   lit_sheet: ['Lit review', id => `review/${id}`],
   todo: ['To-do', () => 'todos'],
+  hour_log: ['Hours', () => 'hours'],
 };
 
 function Snippet({ text }: { text: string }) {

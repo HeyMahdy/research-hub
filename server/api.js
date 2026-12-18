@@ -293,6 +293,85 @@ api.post('/todos/clear-done', (req, res) => {
   res.json({ ok: true, removed: ids.length });
 });
 
+/* ---------- research hours log ---------- */
+const MILESTONE_STEP = 50; // hours
+const hourDate = v => { const d = String(v ?? '').trim(); if (!DUE_RE.test(d) || d > today()) throw fail(400, d > today() ? 'Date is in the future' : 'Bad date'); return d; };
+const hourMinutes = v => { const m = Math.round(Number(v)); if (!Number.isFinite(m) || m <= 0 || m > 24 * 60) throw fail(400, 'Minutes must be between 1 and 1440'); return m; };
+const hourText = v => String(v ?? '').trim().slice(0, 5000);
+
+// Work produced between two local dates (from exclusive, to inclusive; from = null means no lower bound).
+function workBetween(from, to) {
+  const n = (sql, ...a) => db.prepare(sql).get(...a).n;
+  const range = col => `${col} > COALESCE(?, '') AND ${col} <= ?`;
+  const made = t => n(`SELECT COUNT(*) n FROM ${t} WHERE ${range("date(created_at, 'localtime')")}`, from, to);
+  return {
+    experiments: made('experiments'), findings: made('findings'), papers: made('papers'),
+    concepts: made('concept_cards'), notes: made('notes'),
+    ideas: n(`SELECT COUNT(*) n FROM ideas WHERE ${range('date')}`, from, to),
+    tasks: n(`SELECT COUNT(*) n FROM todos WHERE done_at IS NOT NULL AND ${range("date(done_at, 'localtime')")}`, from, to),
+  };
+}
+
+// Entries newest first, plus one block per MILESTONE_STEP hours: when it was reached, how long it took,
+// what was produced along the way, and the reflection written for it. The last block is the one in progress.
+api.get('/hours', (req, res) => {
+  const asc = db.prepare('SELECT * FROM hour_logs ORDER BY date, id').all();
+  const reflections = Object.fromEntries(db.prepare('SELECT hours, reflection FROM hour_milestones').all().map(r => [r.hours, r.reflection]));
+  const step = MILESTONE_STEP * 60;
+  const blocks = [];
+  let total = 0, cur = { minutes: 0, sessions: 0, start: asc[0]?.date ?? null, crossedBy: null };
+  let prevEnd = null; // date the previous milestone was reached
+  for (const e of asc) {
+    const before = total;
+    total += e.minutes; cur.minutes += e.minutes; cur.sessions++;
+    // One entry can cross more than one milestone (rare, but keep the numbers right).
+    for (let k = Math.floor(before / step) + 1; k * step <= total; k++) {
+      blocks.push({ hours: k * MILESTONE_STEP, reached: e.date, start: cur.start, sessions: cur.sessions, entryId: e.id,
+        work: workBetween(prevEnd ?? dayBefore(cur.start), e.date), reflection: reflections[k * MILESTONE_STEP] ?? '' });
+      prevEnd = e.date;
+      cur = { minutes: total - k * step, sessions: total - k * step > 0 ? 1 : 0, start: e.date };
+    }
+  }
+  const next = (Math.floor(total / step) + 1) * MILESTONE_STEP;
+  const current = { hours: next, reached: null, start: cur.start ?? null, sessions: cur.sessions, minutesIn: total % step,
+    work: asc.length ? workBetween(prevEnd ?? dayBefore(cur.start), today()) : null, reflection: reflections[next] ?? '' };
+  res.json({ step: MILESTONE_STEP, totalMinutes: total, entries: asc.reverse(), milestones: blocks, current });
+});
+function dayBefore(d) {
+  if (!d) return null;
+  const t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() - 1);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+api.post('/hours', (req, res) => {
+  const r = db.prepare('INSERT INTO hour_logs(date, minutes, worked_on, learned) VALUES (?, ?, ?, ?)')
+    .run(hourDate(req.body.date), hourMinutes(req.body.minutes), hourText(req.body.worked_on), hourText(req.body.learned));
+  const id = Number(r.lastInsertRowid);
+  reindex('hour_log', id);
+  res.json(db.prepare('SELECT * FROM hour_logs WHERE id = ?').get(id));
+});
+api.patch('/hours/:id', (req, res) => {
+  const id = intId(req.params.id), sets = [], args = [];
+  if ('date' in req.body) { sets.push('date = ?'); args.push(hourDate(req.body.date)); }
+  if ('minutes' in req.body) { sets.push('minutes = ?'); args.push(hourMinutes(req.body.minutes)); }
+  for (const k of ['worked_on', 'learned']) if (k in req.body) { sets.push(`${k} = ?`); args.push(hourText(req.body[k])); }
+  if (sets.length && !db.prepare(`UPDATE hour_logs SET ${sets.join(', ')} WHERE id = ?`).run(...args, id).changes) throw fail(404, 'Not found');
+  reindex('hour_log', id);
+  res.json(db.prepare('SELECT * FROM hour_logs WHERE id = ?').get(id));
+});
+api.delete('/hours/:id', (req, res) => {
+  const id = intId(req.params.id);
+  db.prepare('DELETE FROM hour_logs WHERE id = ?').run(id);
+  unindex('hour_log', id);
+  res.json({ ok: true });
+});
+api.put('/hours/milestones/:hours', (req, res) => {
+  const h = intId(req.params.hours);
+  if (h % MILESTONE_STEP) throw fail(400, 'Not a milestone');
+  db.prepare(`INSERT INTO hour_milestones(hours, reflection) VALUES (?, ?)
+    ON CONFLICT(hours) DO UPDATE SET reflection = excluded.reflection, updated_at = datetime('now')`).run(h, String(req.body.reflection ?? '').slice(0, 50000));
+  res.json({ ok: true });
+});
+
 /* ---------- bookmarks (the Links page) ---------- */
 // Only web/mail/file links are kept as-is; anything else is treated as a bare address (so no javascript: hrefs).
 const normUrl = v => {

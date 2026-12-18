@@ -443,3 +443,23 @@ thead .sh-add-col { background: #F8F9FA !important; }
 .todo-del { flex: 0 0 auto; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 18px; width: 28px; height: 28px; border-radius: 50%; opacity: 0; }
 .todo:hover .todo-del, .todo-del:focus-visible { opacity: 1; }
 .todo-del:hover { background: var(--bg); color: #B42318; }
+
+/* ---------- research hours ---------- */
+.hours-ms.current { border-color: var(--accent); }
+.hours-ms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.hours-ms-num { font-family: var(--serif); font-size: 22px; line-height: 28px; }
+.hours-bar { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+.hours-bar > div { height: 100%; background: var(--accent); border-radius: 99px; }
+.hours-work .tag { margin: 0 6px 6px 0; }
+.hours-work b { color: var(--ink); }
+.hours-learned { margin: 8px 0 0; padding-left: 18px; }
+.hours-learned li { margin: 4px 0; }
+.hours-entry { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line2); }
+.card > div:first-child > .hours-entry { border-top: 0; }
+.hours-entry .meta-input { flex: 0 0 auto; margin-top: 4px; }
+.hours-dur { width: 80px !important; font-family: 'JetBrains Mono', monospace; color: var(--ink) !important; }
+.hours-entry-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.hours-entry-text .todo-text { padding: 4px; }
+.hours-learned-input { font-size: 13px; color: var(--muted); }
+.hours-entry:hover .todo-del, .hours-entry .todo-del:focus-visible { opacity: 1; }
+.hours-flag { margin: 8px 0 4px; padding: 6px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 13px; }

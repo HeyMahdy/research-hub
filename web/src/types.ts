@@ -27,3 +27,8 @@ export type Sheet = { id: number; name: string; columns: SheetColumn[]; rows: Sh
 export type SheetTab = { id: number; name: string; position: number };
 
 export type Todo = { id: number; text: string; due: string; done: boolean; done_at: string | null; created_at: string };
+
+export type HourEntry = { id: number; date: string; minutes: number; worked_on: string; learned: string; created_at: string };
+export type HourWork = { experiments: number; findings: number; papers: number; concepts: number; notes: number; ideas: number; tasks: number };
+export type HourMilestone = { hours: number; reached: string | null; start: string | null; sessions: number; minutesIn?: number; work: HourWork | null; reflection: string };
+export type HoursData = { step: number; totalMinutes: number; entries: HourEntry[]; milestones: HourMilestone[]; current: HourMilestone };
