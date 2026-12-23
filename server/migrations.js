@@ -198,8 +198,7 @@ export const MIGRATIONS = [
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
-  // 12: a research-hours log. Each entry is one session (minutes on a local YYYY-MM-DD date);
-  //     hour_milestones holds the reflection written at each milestone (50, 100, 150 … hours).
+  // 12: a research-hours log (since removed — see 13).
   `
   CREATE TABLE hour_logs (
     id INTEGER PRIMARY KEY,
@@ -215,5 +214,11 @@ export const MIGRATIONS = [
     reflection TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+  `,
+  // 13: the Hours feature was removed; drop its tables and search entries.
+  `
+  DROP TABLE IF EXISTS hour_logs;
+  DROP TABLE IF EXISTS hour_milestones;
+  DELETE FROM search_fts WHERE kind = 'hour_log';
   `,
 ];

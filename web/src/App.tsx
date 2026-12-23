@@ -15,7 +15,6 @@ import Links from './pages/Links';
 import { Concepts } from './pages/Concepts';
 import { ReviewDoc, ReviewList } from './pages/Review';
 import Todos from './pages/Todos';
-import Hours from './pages/Hours';
 
 export default function App() {
   const route = useRoute();
@@ -52,7 +51,6 @@ export default function App() {
   else if (section === 'links') body = <Links />;
   else if (section === 'review') body = id ? <ReviewDoc id={id} /> : <ReviewList />;
   else if (section === 'todos') body = <Todos />;
-  else if (section === 'hours') body = <Hours />;
   else if (section === 'concepts') body = <Concepts initialId={id} />;
   else if (section === 'backup') body = <Backup onRestored={() => setVersion(v => v + 1)} />;
   else body = <Dashboard />;
